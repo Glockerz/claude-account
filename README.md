@@ -30,6 +30,32 @@ cp account.md ~/.claude/commands/account.md
 
 Then inside Claude Code you can type `/account` to get a picker.
 
+### 3. The no-usage hook (recommended)
+
+The slash command needs Claude to run it, so it fails when the account you're on has no usage left: exactly when you want to switch. This hook handles `/account …` (or `acct …`) locally, before anything is sent to Claude, so switching always works.
+
+Requires `jq`.
+
+```bash
+cp account-hook.sh ~/.claude/account-hook.sh
+chmod +x ~/.claude/account-hook.sh
+
+# Add it to ~/.claude/settings.json (keeps your existing settings)
+cd ~/.claude && cp settings.json settings.json.bak 2>/dev/null || echo '{}' > settings.json.bak
+jq '.hooks.UserPromptSubmit = ((.hooks.UserPromptSubmit // []) + [{"hooks":[{"type":"command","command":"~/.claude/account-hook.sh","timeout":30}]}])' \
+  settings.json.bak > settings.json
+```
+
+Open `/hooks` once or restart Claude Code to load it. Then:
+
+```
+/account          # list saved accounts (no usage needed)
+/account 2        # switch (no usage needed)
+acct 2            # same thing, if your version sends slash commands past the hook
+```
+
+Without the hook you can also switch with no usage by running the CLI from the prompt: `! claude-account 2`.
+
 ## Usage
 
 ### Save the account you're currently logged into
@@ -87,6 +113,8 @@ If you installed the slash command:
 /account save     # save current login
 /account 2        # switch by number
 ```
+
+With the hook installed, `/account` prints the list instead of a picker, and none of these use any usage.
 
 ## How it works
 
