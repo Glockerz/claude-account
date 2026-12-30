@@ -7,6 +7,8 @@ Pick an account from a menu. Claude closes, then opens again on that account.
 > **Using Linux, or only the terminal version of Claude Code?** You want the [`main` branch](https://github.com/Glockerz/claude-account/tree/main).
 >
 > This is an unofficial tool, not made or supported by Anthropic.
+>
+> **This is a beta.** It hasn't been tried with the real Claude app and real accounts yet. If a switch goes wrong you may have to sign in again.
 
 **Contents:** [What you need](#what-you-need) · [Install](#install) · [Set up your accounts](#set-up-your-accounts) · [Switch accounts](#switch-accounts) · [All commands](#all-commands) · [Good to know](#good-to-know) · [Fixing problems](#fixing-problems) · [Update](#update) · [Uninstall](#uninstall) · [How it works](#how-it-works)
 
@@ -19,7 +21,7 @@ Nothing else. You don't need Python, Git or administrator rights.
 
 ## Install
 
-1. **[Download the ZIP](https://github.com/Glockerz/claude-account/archive/refs/heads/windows.zip)**.
+1. **[Download claude-account-windows.zip](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.1/claude-account-windows.zip)**.
 2. Open your Downloads folder, right-click the ZIP and choose **Extract All**, then **Extract**. Don't skip this: the installer doesn't work from inside the ZIP.
 3. Open the extracted folder until you see `install.cmd`, and double-click it.
 4. If Windows shows a "Windows protected your PC" or "Open File" warning, that's because the file came from the internet. Every script here is plain text, so you can read it first. To continue, choose **More info > Run anyway**, or **Run**.
@@ -150,7 +152,7 @@ This is the same place, named the same way, as the [Linux version](https://githu
 
 ## Update
 
-Download the ZIP again and run `install.cmd`. Your saved accounts are kept.
+Download the newest Windows ZIP from the [releases page](https://github.com/Glockerz/claude-account/releases) and run its `install.cmd`. Your saved accounts are kept. The [changelog](CHANGELOG.md) lists what changed.
 
 ## Uninstall
 

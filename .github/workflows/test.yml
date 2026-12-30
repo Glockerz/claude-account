@@ -2,6 +2,7 @@ name: test
 on:
   push: { branches: [windows] }
   pull_request: { branches: [windows] }
+concurrency: { group: test-${{ github.ref }}, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   windows:
