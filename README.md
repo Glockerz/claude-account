@@ -1,221 +1,252 @@
-# claude-account for Windows
+# Claude account switcher for Windows
 
-Switch the **Claude desktop app** between accounts without signing in every time. It can also switch the terminal version of Claude Code, and add login files with a file picker.
+Have two Claude accounts? This lets you swap between them in the **Claude desktop app** without typing your login every time.
 
-Pick an account from a menu. Claude closes, then opens again on that account.
+You open a small menu, type a number, and Claude restarts on the other account.
 
-> **Using Linux?** You want the [`main` branch](https://github.com/Glockerz/claude-account/tree/main).
+> **This is a beta.** It hasn't been tried with the real Claude app and real accounts yet. If something goes wrong, you may have to sign in again.
 >
-> This is an unofficial tool, not made or supported by Anthropic.
->
-> **This is a beta.** It hasn't been tried with the real Claude app and real accounts yet. If a switch goes wrong you may have to sign in again.
+> Unofficial: not made or supported by Anthropic. Using Linux? Go to the [`main` branch](https://github.com/Glockerz/claude-account/tree/main).
 
-**Contents:** [What you need](#what-you-need) · [Install](#install) · [Set up your accounts](#set-up-your-accounts) · [Switch accounts](#switch-accounts) · [Add a login file](#add-a-login-file) · [All commands](#all-commands) · [Good to know](#good-to-know) · [Fixing problems](#fixing-problems) · [Update](#update) · [Uninstall](#uninstall) · [How it works](#how-it-works)
+## Start here
 
-## What you need
+| I want to... | Go to |
+|---|---|
+| Set it up for the first time | [Step 1: Install](#step-1-install), then steps 2 and 3 |
+| Switch accounts | [Step 3: Switch](#step-3-switch-accounts) |
+| Add a login file I already have | [Add a login file](#add-a-login-file) |
+| Fix a problem | [Fixing problems](#fixing-problems) |
+| Get the newest version | [Update](#update) |
+| Remove it | [Uninstall](#uninstall) |
 
-- Windows 10 or 11
-- The [Claude desktop app](https://claude.com/download), opened and signed in at least once
+**You need** Windows 10 or 11 and the [Claude desktop app](https://claude.com/download). Open Claude and sign in once before you start. You don't need administrator rights or any other software.
 
-Nothing else. You don't need Python, Git or administrator rights.
+---
 
-## Install
+## Step 1: Install
 
-1. **[Download claude-account-windows.zip](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.4/claude-account-windows.zip)**.
-2. Open your Downloads folder, right-click the ZIP and choose **Extract All**, then **Extract**. Don't skip this: the installer doesn't work from inside the ZIP.
-3. Open the extracted folder until you see `install.cmd`, and double-click it.
-4. If Windows shows a "Windows protected your PC" or "Open File" warning, that's because the file came from the internet. Every script here is plain text, so you can read it first. To continue, choose **More info > Run anyway**, or **Run**.
-5. When the window says `Installed.`, press any key to close it.
+1. **[Click here to download the ZIP](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.4/claude-account-windows.zip)**.
+2. Open your **Downloads** folder.
+3. Right-click **claude-account-windows** and choose **Extract All**, then click **Extract**.
+   *Don't skip this. The installer doesn't work from inside the ZIP.*
+4. In the folder that opens, go into **claude-account-windows** and double-click **install** (it may show as `install.cmd`).
+5. If Windows warns you, click **More info**, then **Run anyway**. On a smaller warning, click **Run**.
+   *Windows does this for files from the internet. The scripts are plain text, so you can read them first.*
+6. A black window says `Installed.` Press any key to close it.
 
-You now have a **Claude accounts** shortcut on your desktop. You can delete the ZIP and the extracted folder.
+✅ **It worked if** you have a new **Claude accounts** shortcut on your desktop. You can delete the ZIP and the extracted folder.
 
-## Set up your accounts
+---
 
-You do this once. The example uses `alice@example.com` and `bob@work.com`; yours will be your own emails.
+## Step 2: Add your accounts
 
-1. Sign in to your **first** account in the Claude app, if you aren't already.
-2. Double-click **Claude accounts**. Type `add` and press Enter.
-3. It asks for the email or name of the account signed in right now. If it already shows the right email, just press Enter. Otherwise type the email and press Enter.
-4. Claude closes and opens again **on its sign-in screen. That's supposed to happen:** your first login is saved, and Claude is ready for the second one. Leave the switcher window open.
-5. Sign in to your **second** account in the Claude app.
-6. Go back to the switcher window and press Enter. Give this account its email or name too.
+You only do this once. Keep both logins handy.
 
-Claude reopens once more, and both accounts are saved. From now on you switch without signing in.
+### If Claude is already signed in
 
-**Changed your mind at the sign-in screen?** Type `undo` in the switcher window to get your first account back.
+**Save your first account**
 
-**More accounts?** Do the same again from step 2.
+1. Finish anything Claude is working on. Claude is about to close.
+2. Double-click **Claude accounts** on your desktop.
+3. Type `add` and press **Enter**.
+4. It asks which account this is:
+   - If it shows the right email, press **Enter**.
+   - If not, type the email and press **Enter**.
+5. Claude closes, then opens on its **sign-in screen**.
 
-> **Never use "Log out" in the Claude app to change accounts.** It can cancel the login you saved. Use `add` instead.
+> **The sign-in screen is supposed to appear.** Your first account is saved. Claude is now waiting for your second one.
 
-## Switch accounts
+**Save your second account**
 
-### From the desktop shortcut
+6. Leave the black window open. In Claude, sign in to your **second** account.
+7. Click back on the black window and press **Enter**.
+8. Tell it which account this is, the same way as before.
 
-Double-click **Claude accounts**:
-
-```
-1. alice@example.com  (current)
-2. bob@work.com
-
-Number to switch, 'add' for another account, 'undo' the last change, 'import' a login file, 'uninstall', Enter to cancel: 2
-```
-
-Type the number and press Enter.
-
-### From inside Claude
-
-In the app's **Code** tab, type:
+✅ **It worked if** the window lists both accounts:
 
 ```
-/desktop-account
+1. alice@example.com
+2. bob@work.com  (current)
 ```
 
-Claude shows your accounts to pick from. To skip the menu, use `/desktop-account 2` or `/desktop-account bob`. If the command isn't there right after installing, quit and reopen Claude.
+### If Claude is on its sign-in screen
 
-This way needs some usage left, because Claude runs the command. **If you've hit your limit, use the desktop shortcut**, which always works.
+1. Double-click **Claude accounts**, type `add` and press **Enter**.
+2. It says it can't see a signed-in account. That's fine, there's nothing to save yet.
+3. Sign in to Claude. *The window says "your OTHER account", but any account is fine here.*
+4. Go back to the black window, press **Enter**, and type the account's email if it asks.
+
+That's one account saved. Now follow [If Claude is already signed in](#if-claude-is-already-signed-in) to add the next.
+
+### Changed your mind?
+
+Type `undo` in the black window instead of pressing Enter. Your first account comes back.
+
+### Want a third account?
+
+Run `add` again. You can save as many as you like.
+
+> ⚠️ **Don't use "Log out" in Claude to change accounts.** It can cancel the login you saved. Always use this tool instead.
+
+---
+
+## Step 3: Switch accounts
+
+1. Finish anything Claude is working on.
+2. Double-click **Claude accounts**. You'll see something like this:
+
+   ```
+   1. alice@example.com
+   2. bob@work.com  (current)
+   ```
+
+3. Type the number of the account you want and press **Enter**.
+
+✅ **It worked if** the window says `Switched to alice@example.com.` and Claude opens again on that account.
+
+**From inside Claude:** in the **Code** tab, type `/desktop-account` and pick an account. To go straight to one, type `/desktop-account 2`. If the command is missing, quit Claude and open it again.
+
+**Out of usage?** Use the desktop shortcut. `/desktop-account` needs some usage left to run; the shortcut doesn't.
+
+---
 
 ## Add a login file
 
-If you already have a saved login file, such as `alice@example.com.json` from the [Linux version](https://github.com/Glockerz/claude-account/tree/main), you can add it without signing in again.
+**Most people can skip this.** It's for when you already have a saved login file, for example from the [Linux version](https://github.com/Glockerz/claude-account/tree/main).
 
-> **Login files only work with the terminal version of Claude Code** (typing `claude` in a terminal). The desktop app stores its login differently and locks it to one PC, so it can't use them. For the desktop app, use `add`.
+> **Login files only work for Claude in the terminal** (where you type `claude` in a black window). They can't sign in the desktop app. For the desktop app, use `add`.
 
-1. Double-click **Claude accounts**, type `import` and press Enter.
-2. A file picker opens. Choose the login file and click **Open**.
-3. The login is copied to your `.claude\accounts` folder.
-4. Type `y` to switch the terminal to it now, or press Enter to leave it for later.
+You don't have to be signed in to anything first.
 
-Added logins appear in the menu under their own heading. Type `t1`, `t2` and so on to switch:
+1. Double-click **Claude accounts**, type `import` and press **Enter**.
+2. A file picker opens. Choose your file, such as `alice@example.com.json`, and click **Open**.
+3. It says `Added alice@example.com`.
+4. It asks whether to switch the terminal to it now. Type `y` for yes, or press **Enter** for no.
+
+Added logins get their own list in the menu. Type `t1` or `t2` to switch the terminal, then close `claude` and start it again:
 
 ```
-1. alice@example.com  (current)
-2. bob@work.com
-
 Terminal logins:
 t1. alice@example.com
 t2. bob@work.com
 ```
 
-Then close any running `claude` and start it again. The terminal login you switch away from is saved first, so you can switch back.
+**Where is the file?** On the other computer, look in the `.claude/accounts` folder inside your home folder.
 
-**Where do I find the file?** On the other computer, in `.claude/accounts` inside your home folder. A `.credentials.json` file from the `.claude` folder works too; it asks for the email.
+> ⚠️ **A login file is like a password.** Anyone who has it can use your account. Only add your own, and never send yours to anyone. Use each file on one computer only, or you may get signed out, and delete the copy in Downloads when you're done.
 
-- **A login file is as good as your password.** Anyone who has it can use your account. Only add your own logins, and never send yours to anyone or post it online.
-- **Use each file on one computer.** Logins renew themselves, so if two computers share one, either can get signed out. Delete leftover copies, including the one in Downloads.
+---
 
-## All commands
+## Everything you can type
 
-| In the shortcut's menu | In the Code tab | What it does |
-|---|---|---|
-| (just open it) | `/desktop-account` | Shows your accounts |
-| `2` | `/desktop-account 2` | Switches to account number 2 |
-| `bob` | `/desktop-account bob` | Switches by email; any part of it is enough |
-| `add` | `/desktop-account add` | Saves this account, then lets you sign in to another and saves that |
-| `undo` | `/desktop-account undo` | Puts back the login from before the last add or switch |
-| `import` | `/desktop-account import` | Opens a file picker to add a terminal login file |
-| `t1` | `/desktop-account t1` | Switches the terminal version to that login |
-| `uninstall` | | Removes this tool; asks before deleting saved logins |
-| Enter | | Closes the menu without changing anything |
+| Type this | What happens |
+|---|---|
+| `1`, `2`, ... | Switches Claude to that account |
+| `bob` | Same, using any part of the email |
+| `add` | Saves this account, then lets you add another |
+| `undo` | Goes back to the login from before the last add or switch |
+| `import` | Adds a login file for the terminal |
+| `t1`, `t2`, ... | Switches the terminal to that login |
+| `uninstall` | Removes this tool |
+| just **Enter** | Closes the menu and changes nothing |
 
-You can also run it from PowerShell:
+In Claude's Code tab, put `/desktop-account` in front, such as `/desktop-account add`. Only `uninstall` doesn't work there.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File "$HOME\.claude-desktop-accounts\claude-desktop-account.ps1" bob
-```
+---
 
-Use `list` in place of `bob` to only show the accounts.
+## Questions
 
-You can use a short name such as `work` instead of an email. **Names** can use letters, numbers and `@ . _ + -`, with no spaces, and can't be only numbers or a command such as `add` or `t1`.
+**Will I lose my chats?**
+No. The Code tab lists chats separately for each account, so they seem to disappear when you switch. They come back when you switch back.
 
-## Good to know
+**Will I lose my settings?**
+MCP servers, extensions, skills and Claude Code settings are shared by all your accounts. A few app preferences, such as the theme, can be different on each.
 
-- **Let Claude finish first.** Switching closes the app, which stops any reply or Code task in progress.
-- **Code chats are listed per account.** While you're on one account, the Code sidebar doesn't show the other's chats. They come back when you switch back.
-- **Some app preferences, such as the theme, can differ** between accounts.
-- **These stay the same for every account:** MCP servers in `claude_desktop_config.json`, extensions, and your `.claude` folder with its skills and settings.
-- **The desktop app and the terminal version have separate logins.** Switching one doesn't switch the other.
-- **Each account keeps its own usage limits and plan.** Follow Anthropic's terms for every account you use.
+**Do accounts share usage limits?**
+No. Each account keeps its own plan and limits. Follow Anthropic's terms for every account you use.
+
+**Does switching the desktop app switch the terminal too?**
+No, they have separate logins. Use `1`, `2` for the app and `t1`, `t2` for the terminal.
+
+**Can I use a short name instead of an email?**
+Yes, such as `work`. Use letters, numbers and `@ . _ + -`, without spaces.
+
+**Can I copy my saved accounts to another PC?**
+Not the desktop app's. They only work on the PC and Windows user that saved them. Set it up again there.
+
+---
 
 ## Fixing problems
 
-**`add` just shows me the Claude sign-in screen**
-That's the second half of adding an account: sign in with your *other* account there, then press Enter in the switcher window. To go back instead, open **Claude accounts** and type `undo`.
+**Something went wrong and I just want my old login back**
+Open **Claude accounts**, type `undo` and press **Enter**. This goes back one step only.
 
-**"I can't see a signed-in account in Claude"**
-If Claude is on its sign-in screen, just sign in. If it does show you signed in, nothing was changed; please [open an issue](https://github.com/Glockerz/claude-account/issues) with your Claude version.
+**I typed `add` and only got Claude's sign-in screen**
+That's normal. Sign in with your *other* account, then press **Enter** in the black window. To go back instead, type `undo`.
 
-**"Can't find the Claude desktop app's data"**
-Open the Claude app, sign in, then try again.
-
-**"Cowork is running. Right-click the Claude icon by the clock and choose Quit"**
-Do what it says; the switch then continues by itself. The icon may be behind the small **^** arrow next to the clock.
-
-**"Claude is still open" or "Claude is still using its files"**
-Nothing was changed. Quit Claude from its icon by the clock, wait a few seconds and try again. If Claude was started as administrator, quit it yourself first.
-
-**"No saved account matches" or "Matches more than one"**
-Open the menu to see the exact names, or use the number.
-
-**"That isn't a saved Claude login"**
-Pick an `<email>.json` file from a `.claude\accounts` folder. Other `.json` files won't work.
-
-**"The saved login is incomplete"**
-Delete that account's folder (see below), then use `add` to save it again.
-
-**Claude opens on the sign-in screen after switching**
-That saved login expired or was logged out. Sign in again; the new login is saved on your next switch.
+**Claude shows the sign-in screen after I switched**
+That saved login has expired or was logged out. Sign in again. It's saved the next time you switch.
 
 **Claude didn't open again**
-Open it from the Start menu. The switch itself is already done if the window said `Switched to`.
+Open it from the Start menu.
 
-**The PC crashed or lost power during a switch**
-Open **Claude accounts** again. It puts the previous login back before doing anything else.
+**The PC turned off during a switch**
+Open **Claude accounts** and choose an account. It repairs your login first.
 
-**It stopped working after a Claude update**
-Anthropic doesn't document where the app keeps its login, so an update can break this. Please [open an issue](https://github.com/Glockerz/claude-account/issues) with the error text and your Claude version. **Never post files from the saved logins folder.**
+### If you see a message
 
-### Rename or remove a saved account
+| Message | What to do |
+|---|---|
+| `Can't find the Claude desktop app's data` | Open Claude, sign in once, then try again. |
+| `I can't see a signed-in account in Claude` | If Claude is on its sign-in screen, sign in. If Claude shows you *are* signed in, close the window and [report it](https://github.com/Glockerz/claude-account/issues). |
+| `Claude isn't signed in yet` | Finish signing in, wait a few seconds, press **Enter** again. |
+| `Cowork is running` | Right-click the Claude icon by the clock and choose **Quit**. The icon may be behind the small **^** arrow. The switch then carries on by itself. |
+| `Claude is still open` or `still using its files` | Nothing changed. Quit Claude from its icon by the clock, wait a few seconds, try again. |
+| `No saved account matches` or `Matches more than one` | Type the account's number instead. |
+| `That name is taken` | Type a different name. |
+| `The saved login ... is incomplete` | [Remove that account](#rename-or-remove-one-account), then add it again. |
+| `There is nothing to undo` | You haven't added or switched yet. |
+| `That isn't a saved Claude login` | Pick a file named like `your@email.com.json` from a `.claude\accounts` folder. |
+| `Couldn't tell which account the terminal is signed in to` | Nothing changed. Check your internet connection and try again. |
 
-Press **Win + R**, paste this and press Enter:
+**Still stuck?** [Open an issue](https://github.com/Glockerz/claude-account/issues) with the message you got and your Claude version. **Never post anything from your `.claude\accounts` folder**, because it contains your logins.
 
-```
-%USERPROFILE%\.claude\accounts
-```
+### Rename or remove one account
 
-Each folder is one saved account:
+1. Press the **Windows key + R**.
+2. Paste `%USERPROFILE%\.claude\accounts` and press **Enter**.
+3. Each **folder** is one saved desktop account. Rename the folder to rename the account, or delete it to forget the account.
 
-```
-.claude\accounts\
-    alice@example.com\
-    bob@work.com\
-```
+The `.json` files there are terminal logins, in the same format as the Linux version. A `.bak` file is an older copy of one.
 
-This is the same place, named the same way, as the [Linux version](https://github.com/Glockerz/claude-account/tree/main). That one saves a single `<email>.json` file per account; the desktop app's login is several files, so here each account is a folder. The `.json` files next to them are logins for the terminal version, in the same format as on Linux. A `.bak` file is the previous copy of one. Rename the folder to rename the account, following the name rules above, or delete it to forget the account.
+---
 
 ## Update
 
-Download the newest Windows ZIP from the [releases page](https://github.com/Glockerz/claude-account/releases) and run its `install.cmd`. Your saved accounts are kept. The [changelog](CHANGELOG.md) lists what changed.
+1. Download the newest Windows ZIP from the [releases page](https://github.com/Glockerz/claude-account/releases).
+2. Extract it and run **install**, as in [Step 1](#step-1-install).
+
+Your saved accounts are kept. See [what changed](CHANGELOG.md).
+
+---
 
 ## Uninstall
 
-1. Double-click **Claude accounts**, type `uninstall` and press Enter.
-2. It asks whether to delete the saved logins too:
-   - **Press Enter** to keep them. If you install again later, your accounts are still there.
-   - **Type `y`** to delete them. You'd have to sign in to each account again.
-3. When it says `Uninstalled.`, you're done.
+1. Double-click **Claude accounts**, type `uninstall` and press **Enter**.
+2. It asks whether to delete your saved logins too:
+   - Press **Enter** to keep them, in case you install it again.
+   - Type `y` and press **Enter** to delete them.
 
-Claude itself isn't removed, and you stay signed in to the account you're using now.
+✅ **It worked if** the window says `Uninstalled.` and the shortcut is gone.
 
-If the shortcut is gone or doesn't work, run `uninstall.cmd` from the ZIP instead. It does the same thing.
+Claude stays installed, and you stay signed in to the account you're using. Terminal logins (the `.json` files) are always kept.
 
-**What gets removed:** the desktop shortcut, the `/desktop-account` command and the switcher. With `y`, also the desktop app's saved logins and the copy kept for `undo`.
+**Shortcut missing?** Download the ZIP again, extract it and double-click **uninstall**.
 
-**What's never removed:** logins for the terminal version (the `.json` files in `.claude\accounts`). Delete those yourself if you don't want them.
+<details>
+<summary><b>Remove it by hand, if the uninstaller won't run</b></summary>
 
-### Remove it by hand
-
-If the uninstaller won't run, delete these:
+Delete these:
 
 1. The **Claude accounts** shortcut on your desktop.
 2. These two folders. Press **Win + R**, paste a path and press Enter to open it, then delete the folder shown next to it:
@@ -228,6 +259,13 @@ If the uninstaller won't run, delete these:
 3. To delete saved logins as well, open `%USERPROFILE%\.claude\accounts` and delete the folders named after your accounts.
 
 **Don't delete the whole `.claude` folder.** It holds Claude Code's own settings and chats.
+
+</details>
+
+---
+
+<details>
+<summary><b>Technical details: how it works, privacy, tests and credits</b></summary>
 
 ## How it works
 
@@ -261,6 +299,16 @@ If step 3 fails, the previous login is put back. The login it replaced is also k
 ### Credits
 
 Where the app stores its login was worked out with help from these projects: [nyxon-tech/claude-switcher](https://github.com/nyxon-tech/claude-switcher), [msharifi99/claude-switcher](https://github.com/msharifi99/claude-switcher) and [nlimper/claude-account-switcher](https://github.com/nlimper/claude-account-switcher).
+
+### Running it from PowerShell
+
+```powershell
+powershell -ExecutionPolicy Bypass -File "$HOME\.claude-desktop-accounts\claude-desktop-account.ps1" bob
+```
+
+Use `list` in place of `bob` to only show the accounts.
+
+</details>
 
 ## License
 
