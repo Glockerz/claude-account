@@ -29,17 +29,17 @@ You now have a **Claude accounts** shortcut on your desktop. You can delete the 
 
 ## Set up your accounts
 
-You do this once. The example uses two accounts called `main` and `work`; use any names you like.
+You do this once. The example uses `alice@example.com` and `bob@work.com`; yours will be your own emails.
 
 1. Sign in to your **first** account in the Claude app, if you aren't already.
 2. Double-click **Claude accounts**. Type `add` and press Enter.
-3. It asks for a name for the account signed in right now. Type `main` and press Enter.
+3. It asks for the email or name of the account signed in right now. If it already shows the right email, just press Enter. Otherwise type the email and press Enter.
 4. Claude closes and opens again, signed out. Your first login is saved.
 5. Sign in to your **second** account in the Claude app.
-6. Double-click **Claude accounts** again. Type `1` (that's `main`) and press Enter.
-7. It asks you to name the account signed in right now. Type `work` and press Enter.
+6. Double-click **Claude accounts** again. Type `1` (that's `alice@example.com`) and press Enter.
+7. It asks for the email of the account signed in right now, which is the second one. Fill it in the same way.
 
-Claude opens on `main`, and both accounts are saved.
+Claude opens on `alice@example.com`, and both accounts are saved.
 
 **More accounts?** Double-click **Claude accounts**, type `add`, and sign in to the next one. You'll name it the next time you add or switch.
 
@@ -52,8 +52,8 @@ Claude opens on `main`, and both accounts are saved.
 Double-click **Claude accounts**:
 
 ```
-1. main  (current)
-2. work
+1. alice@example.com  (current)
+2. bob@work.com
 
 Number to switch, 'add' for another account, Enter to cancel: 2
 ```
@@ -68,7 +68,7 @@ In the app's **Code** tab, type:
 /desktop-account
 ```
 
-Claude shows your accounts to pick from. To skip the menu, use `/desktop-account 2` or `/desktop-account work`. If the command isn't there right after installing, quit and reopen Claude.
+Claude shows your accounts to pick from. To skip the menu, use `/desktop-account 2` or `/desktop-account bob`. If the command isn't there right after installing, quit and reopen Claude.
 
 This way needs some usage left, because Claude runs the command. **If you've hit your limit, use the desktop shortcut**, which always works.
 
@@ -78,24 +78,24 @@ This way needs some usage left, because Claude runs the command. **If you've hit
 |---|---|---|
 | (just open it) | `/desktop-account` | Shows your accounts |
 | `2` | `/desktop-account 2` | Switches to account number 2 |
-| `work` | `/desktop-account work` | Switches by name; part of the name is enough |
+| `bob` | `/desktop-account bob` | Switches by email; any part of it is enough |
 | `add` | `/desktop-account add` | Saves this account and opens the sign-in screen for another |
 | Enter | | Closes the menu without changing anything |
 
 You can also run it from PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File "$HOME\.claude-desktop-accounts\claude-desktop-account.ps1" work
+powershell -ExecutionPolicy Bypass -File "$HOME\.claude-desktop-accounts\claude-desktop-account.ps1" bob
 ```
 
-Use `list` in place of `work` to only show the accounts.
+Use `list` in place of `bob` to only show the accounts.
 
-**Names** can use letters, numbers and `@ . _ -`, with no spaces, and can't be only numbers.
+You can use a short name such as `work` instead of an email. **Names** can use letters, numbers and `@ . _ + -`, with no spaces, and can't be only numbers.
 
 ## Good to know
 
 - **Let Claude finish first.** Switching closes the app, which stops any reply or Code task in progress.
-- **Code chats are listed per account.** While you're on `work`, the Code sidebar doesn't show chats from `main`. They come back when you switch back.
+- **Code chats are listed per account.** While you're on one account, the Code sidebar doesn't show the other's chats. They come back when you switch back.
 - **Some app preferences, such as the theme, can differ** between accounts.
 - **These stay the same for every account:** MCP servers in `claude_desktop_config.json`, extensions, and your `.claude` folder with its skills and settings.
 - **The terminal version of Claude Code isn't switched.** It keeps its own login.
@@ -135,10 +135,18 @@ Anthropic doesn't document where the app keeps its login, so an update can break
 Press **Win + R**, paste this and press Enter:
 
 ```
-%USERPROFILE%\.claude-desktop-accounts\accounts
+%USERPROFILE%\.claude\accounts
 ```
 
-Each folder is one saved account. Rename the folder to rename the account, following the name rules above, or delete it to forget the account.
+Each folder is one saved account:
+
+```
+.claude\accounts\
+    alice@example.com\
+    bob@work.com\
+```
+
+This is the same place, named the same way, as the [Linux version](https://github.com/Glockerz/claude-account/tree/main). That one saves a single `<email>.json` file per account; the desktop app's login is several files, so here each account is a folder. If you also see `.json` files, they belong to the terminal version, and this tool leaves them alone. Rename the folder to rename the account, following the name rules above, or delete it to forget the account.
 
 ## Update
 
@@ -161,7 +169,8 @@ If step 3 fails, the previous login is put back. The login it replaced is also k
 
 | What | Where |
 |---|---|
-| The script and saved logins | `%USERPROFILE%\.claude-desktop-accounts` |
+| Saved logins, one folder per account | `%USERPROFILE%\.claude\accounts\<email>` |
+| The script and `last-login` | `%USERPROFILE%\.claude-desktop-accounts` |
 | The `/desktop-account` command | `%USERPROFILE%\.claude\skills\desktop-account` |
 | The app's data, depending on version | `%LOCALAPPDATA%\Claude-Data\claude_*`, `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude` or `%APPDATA%\Claude` |
 
@@ -169,7 +178,7 @@ If step 3 fails, the previous login is put back. The login it replaced is also k
 
 - The tool makes no network requests. Everything stays on your PC.
 - It never prints your tokens. From the login files it reads only the account ID and whether you're signed in.
-- **Treat `.claude-desktop-accounts` like a password.** Don't share it, sync it or upload it. Other programs running as your Windows user can read it, just like the app's own data.
+- **Treat `.claude\accounts` and `.claude-desktop-accounts` like passwords.** Don't share, sync or upload them. Take care if you back up your `.claude` folder or keep it in Git. Other programs running as your Windows user can read them, just like the app's own data.
 - Saved logins only work for the same Windows user on the same PC, so copying them to another computer won't sign you in there.
 
 ### Tests

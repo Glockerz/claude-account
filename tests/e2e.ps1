@@ -6,7 +6,7 @@ $d = Join-Path $env:APPDATA 'Claude'
 if (Test-Path $d) { throw 'Claude data already exists here.' }
 $root = Split-Path $PSScriptRoot
 $ps1 = Join-Path $env:USERPROFILE '.claude-desktop-accounts\claude-desktop-account.ps1'
-$accounts = Join-Path $env:USERPROFILE '.claude-desktop-accounts\accounts'
+$accounts = Join-Path $env:USERPROFILE '.claude\accounts'
 $lnk = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Claude accounts.lnk'
 $appDir = Join-Path $env:LOCALAPPDATA 'AnthropicClaude'
 function Check($ok, $what) { if (-not $ok) { throw "FAIL: $what" }; "ok $what" }
@@ -20,7 +20,10 @@ function App { @(Get-Process claude -ErrorAction SilentlyContinue) }
 function Until($sb) { for ($i = 0; $i -lt 60; $i++) { if (& $sb) { return $true }; Start-Sleep -Milliseconds 500 }; $false }
 function Run { powershell.exe -NoProfile -ExecutionPolicy Bypass -File $ps1 @args }
 
+$old = Join-Path $env:USERPROFILE '.claude-desktop-accounts\accounts\main'
+Login $old 'A' 'a0'
 & (Join-Path $root 'install.ps1')
+Check ((Test-Path (Join-Path $accounts 'main\config.json')) -and -not (Test-Path $old)) 'logins from the first version moved'
 Check ((Test-Path $ps1) -and (Test-Path $lnk)) 'installed'
 Check (Test-Path (Join-Path $env:USERPROFILE '.claude\skills\desktop-account\SKILL.md')) 'skill installed'
 
@@ -32,7 +35,7 @@ $cs = Join-Path $env:TEMP 'fake.cs'; Set-Content $cs $src
 Check (Test-Path "$appDir\claude.exe") 'fake app built'
 
 Login $d 'A' 'a1'; Set-Content (Join-Path $d 'Local State') 'key'
-Login (Join-Path $accounts 'main') 'A' 'a0'; Login (Join-Path $accounts 'alt') 'B' 'b1'
+Login (Join-Path $accounts 'alt') 'B' 'b1'
 Start-Process "$appDir\claude.exe"; Check (Until { App }) 'fake app running'
 $first = (App)[0].Id
 
@@ -51,4 +54,8 @@ Check (Until { App }) 'app reopened'
 function Read-Host { 'n' }
 & (Join-Path $root 'uninstall.ps1')
 Check (-not (Test-Path $ps1) -and -not (Test-Path $lnk) -and (Test-Path (Join-Path $accounts 'main'))) 'uninstall keeps saved logins'
+Set-Content (Join-Path $accounts 'x.json') 'terminal login'
+function Read-Host { 'y' }
+& (Join-Path $root 'uninstall.ps1')
+Check (((Get-ChildItem $accounts | ForEach-Object Name) -join ',') -eq 'x.json' -and (LiveId) -eq 'A') 'full uninstall deletes only our logins'
 App | Stop-Process -Force

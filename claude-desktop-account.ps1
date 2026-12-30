@@ -8,17 +8,17 @@ claude-desktop-account - swap the Claude desktop app (Windows) between saved log
 
 Add -Detach to run add/switch in its own window, so it survives the app closing.
 
-Logins live in %USERPROFILE%\.claude-desktop-accounts\accounts. Login files are
+Logins live in %USERPROFILE%\.claude\accounts\<email>. Login files are
 copied as they are; only the account id in config.json is read. The current login
 is re-saved before every switch. MCP config, extensions, the Cowork VM, local Code
-sessions and ~\.claude are never touched.
+sessions and the rest of ~\.claude are never touched.
 Don't use "Log out" in the app to change accounts: that cancels the saved login.
 #>
 param([string]$Command = '', [switch]$Detach)
 $ErrorActionPreference = 'Stop'
 
 $Base     = Join-Path $env:USERPROFILE '.claude-desktop-accounts'
-$Accounts = Join-Path $Base 'accounts'
+$Accounts = Join-Path (Join-Path $env:USERPROFILE '.claude') 'accounts'   # same place as the Linux version
 $Last     = Join-Path $Base 'last-login'      # the login replaced by the last switch
 $Journal  = Join-Path $Base 'switching.txt'   # exists only while files are being swapped
 # What makes the app signed in as one account (undocumented, may change with app updates).
@@ -106,7 +106,7 @@ function Get-AccountId([string]$dir) {
     if ($c.'oauth:tokenCacheV2' -or $c.'oauth:tokenCache') { [string]$c.lastKnownAccountUuid } else { '' }
 }
 function Get-Saved {
-    @(Get-ChildItem $Accounts -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*.new' } | Sort-Object Name |
+    @(Get-ChildItem $Accounts -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -notlike '*.new' -and (Test-Path -LiteralPath (Join-Path $_.FullName 'config.json')) } | Sort-Object Name |
         ForEach-Object { [pscustomobject]@{ Name = $_.Name; Path = $_.FullName; Id = Get-AccountId $_.FullName } })
 }
 
@@ -129,11 +129,26 @@ function Remove-Login([string]$dir) {
     }
 }
 
-function Read-Name {
+# Claude Code notes the signed-in account's email in ~\.claude.json; use it if it's this account.
+# (Only that part is parsed: Windows PowerShell can't read the whole file when it lists a
+# project under both C:\ and c:\.)
+function Get-Email([string]$id) {
+    $file = Join-Path $env:USERPROFILE '.claude.json'
+    if (-not (Test-Path -LiteralPath $file)) { return '' }
+    $m = [regex]::Match((Get-Content -LiteralPath $file -Raw -Encoding UTF8), '"oauthAccount"\s*:\s*(\{[^{}]*\})')
+    if (-not $m.Success) { return '' }
+    try { $a = $m.Groups[1].Value | ConvertFrom-Json } catch { return '' }
+    if ($a.accountUuid -eq $id) { [string]$a.emailAddress } else { '' }
+}
+
+function Read-Name([string]$email) {
     while ($true) {
-        $n = (Read-Host 'Name for the account signed in right now (e.g. main)').Trim()
-        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9@._-]*$' -or $n -match '^\d+$|\.new$|\.$' -or $n -in 'add', 'list') {
-            Write-Host 'Use letters, numbers and @ . _ - (not only numbers).'
+        $ask = if ($email) { "Email or name for the account signed in right now (Enter for $email)" }
+               else { 'Email or name for the account signed in right now' }
+        $n = (Read-Host $ask).Trim()
+        if (-not $n) { $n = $email }
+        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9@._+-]*$' -or $n -match '^\d+$|\.new$|\.json$|\.$' -or $n -in 'add', 'list') {
+            Write-Host 'Use letters, numbers and @ . _ + - (not only numbers).'
         } elseif (Test-Path -LiteralPath (Join-Path $Accounts $n)) { Write-Host 'That name is taken.' }
         else { return $n }
     }
@@ -144,7 +159,7 @@ function Get-CurrentName([string]$data) {
     $id = Get-AccountId $data
     if (-not $id) { return '' }
     $known = Get-Saved | Where-Object { $_.Id -eq $id } | Select-Object -First 1
-    if ($known) { $known.Name } else { Read-Name }
+    if ($known) { $known.Name } else { Read-Name (Get-Email $id) }
 }
 
 function Save-Login([string]$data, [string]$name) {
@@ -220,7 +235,7 @@ function Invoke-Swap([string]$data, $target) {
 
 # Start again outside the app's process tree, which dies when the app closes.
 function Start-Detached([string]$what) {
-    if ($what -notmatch '^[A-Za-z0-9@._-]+$') { throw 'Bad account name.' }
+    if ($what -notmatch '^[A-Za-z0-9@._+-]+$') { throw 'Bad account name.' }
     $line = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" $what"
     $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $line }
     if ($r.ReturnValue -ne 0) { throw "Couldn't open the switcher window (code $($r.ReturnValue))." }

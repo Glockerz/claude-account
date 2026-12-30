@@ -17,6 +17,7 @@ function Login($dir, $id, $tok) {
 }
 function Cookie($dir) { Get-Content (Join-Path (Join-Path $dir 'Network') 'Cookies') }
 try {
+    [void](New-Item -ItemType Directory -Force $Accounts); Set-Content (Join-Path $Accounts 'main+1@x.com.json') 'terminal login'
     # old package folder the app moved out of, plus the live one
     $old = Join-Path $env:LOCALAPPDATA 'Packages/Claude_x/LocalCache/Roaming/Claude'
     $d = Join-Path $env:LOCALAPPDATA 'Claude-Data/claude_x'
@@ -25,10 +26,12 @@ try {
     Set-Content (Join-Path $old 'Local State') 'key'; Set-Content (Join-Path $old '.user-data-left.claude_x') ''
     Check ((Get-DataDir) -eq (Get-Item $d).FullName) 'finds the live data folder, skips the abandoned one'
 
-    $script:answers = @('12', 'bad name', 'main')
+    Set-Content (Join-Path $env:USERPROFILE '.claude.json') '{"projects":{"C:/x":{},"c:/x":{}},"oauthAccount":{"accountUuid":"A","emailAddress":"main+1@x.com"}}'
+    Check ((Get-Email 'A') -eq 'main+1@x.com' -and (Get-Email 'B') -eq '') 'email is only used for the account it belongs to'
+    $script:answers = @('12', 'bad name', '')
     Invoke-Main 'add' | Out-Null
     Check (-not (Test-Path (Join-Path $d 'config.json'))) 'add signs the app out'
-    Check ((Cookie (Join-Path $Accounts 'main')) -eq 'a1') 'add saved the first login, rejecting bad names'
+    Check ((Cookie (Join-Path $Accounts 'main+1@x.com')) -eq 'a1') 'add saved the first login, rejecting bad names'
     Check (($script:log -join ',') -eq 'stop,start') 'app closed before and reopened after'
 
     Login $d 'B' 'b1'; $script:answers = @('alt')
@@ -39,7 +42,8 @@ try {
     Login $d 'A' 'a2'
     Invoke-Main '1' | Out-Null
     Check ((Cookie $d) -eq 'b1') 'switch by number'
-    Check ((Cookie (Join-Path $Accounts 'main')) -eq 'a2') 'refreshed token was re-saved'
+    Check ((Cookie (Join-Path $Accounts 'main+1@x.com')) -eq 'a2') 'refreshed token was re-saved'
+    Check ((Get-Content (Join-Path $Accounts 'main+1@x.com.json')) -eq 'terminal login' -and @(Get-Saved).Count -eq 2) 'terminal logins in the same folder are left alone'
     Check ((Get-Content (Join-Path $d 'Local State')) -eq 'key' -and (Get-Content (Join-Path $d 'claude_desktop_config.json')) -eq 'mcp') 'key and MCP config untouched'
 
     $script:log = @(); Invoke-Main 'alt' | Out-Null
