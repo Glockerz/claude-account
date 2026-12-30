@@ -64,6 +64,39 @@ try {
     Invoke-Main 'alt' | Out-Null
     Check ((Cookie $d) -eq 'b1' -and (Get-AccountId $d) -eq 'B') 'interrupted switch is repaired on the next run'
 
+    # terminal logins
+    $cl = Join-Path $env:USERPROFILE '.claude'
+    function Term($file, $tok, $mail) { Set-Content $file "{`"claudeAiOauth`":{`"accessToken`":`"a-$tok`",`"refreshToken`":`"r-$tok`",`"scopes`":[`"one`"],`"expiresAt`":1767139200000},`"oauthAccount`":{`"emailAddress`":`"$mail`"},`"mcpOAuth`":{`"x`":1}}" }
+    function Invoke-RestMethod { throw 'offline' }
+    function Select-File { $script:pick }
+    $script:pick = ''; Invoke-Main 'import' | Out-Null
+    Check $true 'closing the picker does nothing'
+    $bad = Join-Path $t 'bad.json'; Set-Content $bad '{"hello":1}'; $script:pick = $bad
+    Check (Throws { Invoke-Main 'import' }) 'a file that is not a login is refused'
+    Set-Content $bad 'not json'
+    Check (Throws { Invoke-Main 'import' }) 'a broken file is refused'
+    Term $TermLive 'old' ''
+    Set-Content $TermConf '{"projects":{"C:/x":{},"c:/x":{}},"oauthAccount":{"accountUuid":"Z","emailAddress":"zed@x.com"},"n":"$1"}'
+    $script:pick = Join-Path $t 'download.json'; Term $script:pick 'new' 'pal@x.com'
+    Remove-Item (Join-Path $Accounts 'main+1@x.com.json'); $script:answers = @('y')
+    Invoke-Main 'import' | Out-Null
+    $slot = Read-Json (Join-Path $Accounts 'pal@x.com.json')
+    Check ($slot.claudeAiOauth.refreshToken -eq 'r-new' -and -not $slot.mcpOAuth) 'import adds the login to the accounts folder, and only the login'
+    $lv = Read-Json $TermLive
+    Check ($lv.claudeAiOauth.refreshToken -eq 'r-new' -and $lv.mcpOAuth.x -eq 1 -and $lv.claudeAiOauth.scopes -is [array]) 'terminal switched, MCP logins kept'
+    $conf = Get-Content $TermConf -Raw
+    Check ($conf -match 'pal@x.com' -and $conf -notmatch 'zed@' -and $conf.Contains('"C:/x":{},"c:/x":{}') -and $conf.Contains('"n":"$1"')) 'only the account part of .claude.json changed'
+    Check ((Read-Json (Join-Path $Accounts 'zed@x.com.json')).claudeAiOauth.refreshToken -eq 'r-old') 'replaced terminal login was saved'
+    Invoke-Main 't2' | Out-Null
+    Check ((Read-Json $TermLive).claudeAiOauth.refreshToken -eq 'r-old') 'switch back with t2'
+    Term $script:pick 'other' 'pal@x.com'; $script:answers = @('n')
+    Invoke-Main 'import' | Out-Null
+    Check ((Read-Json (Join-Path $Accounts 'pal@x.com.json')).claudeAiOauth.refreshToken -eq 'r-new') 'replacing a saved login asks first'
+    Invoke-Main 't1' | Out-Null; $script:answers = @('y', 'y'); Invoke-Main 'import' | Out-Null
+    Check ((Read-Json $TermLive).claudeAiOauth.refreshToken -eq 'r-other' -and (Read-Json (Join-Path $Accounts 'pal@x.com.json')).claudeAiOauth.refreshToken -eq 'r-other') 'a picked file replaces the live login of the same account'
+    Check (Throws { Invoke-Main 't9' }) 'unknown terminal number refused'
+    Check (@(Get-Saved).Count -eq 2) 'desktop accounts unaffected'
+
     # signed out in the app: must not overwrite the good saved login
     Set-Content (Join-Path $d 'config.json') '{"lastKnownAccountUuid":"B"}'
     Invoke-Main 'main' | Out-Null

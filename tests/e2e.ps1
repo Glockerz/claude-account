@@ -42,6 +42,18 @@ $first = (App)[0].Id
 $list = (Run list 6>&1 | Out-String)
 Check ($list -match '1\. alt' -and $list -match '2\. main\s+\(current\)') 'list'
 
+Add-Type -AssemblyName System.Windows.Forms
+[void](New-Object System.Windows.Forms.OpenFileDialog)
+Check $true 'file picker is available'
+$login = '{"claudeAiOauth":{"accessToken":"a","refreshToken":"%"},"oauthAccount":{"emailAddress":"#@x.com"}}'
+Set-Content (Join-Path $accounts 'one@x.com.json') $login.Replace('%', 'r1').Replace('#', 'one')
+Set-Content (Join-Path $accounts 'two@x.com.json') $login.Replace('%', 'r2').Replace('#', 'two')
+Copy-Item (Join-Path $accounts 'one@x.com.json') (Join-Path $env:USERPROFILE '.claude\.credentials.json')
+Run t2
+$raw = [IO.File]::ReadAllBytes((Join-Path $env:USERPROFILE '.claude\.credentials.json'))
+Check ($raw[0] -eq 123 -and [Text.Encoding]::UTF8.GetString($raw) -match '"r2"') 'terminal login switched, no BOM'
+Remove-Item (Join-Path $accounts '*.json'), (Join-Path $accounts '*.bak')
+
 Run alt
 Check ((LiveId) -eq 'B') 'switched while the app was open'
 Check ((Get-Content (Join-Path $accounts 'main\Network\Cookies')) -eq 'a1') 'refreshed login saved'

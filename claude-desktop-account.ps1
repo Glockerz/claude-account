@@ -5,8 +5,10 @@ claude-desktop-account - swap the Claude desktop app (Windows) between saved log
   claude-desktop-account list         show saved accounts
   claude-desktop-account add          keep this login and open the sign-in screen for another one
   claude-desktop-account <n|name>     switch (its number, or any part of its name)
+  claude-desktop-account import       pick a terminal login file (<email>.json) and save it
+  claude-desktop-account t1           switch the terminal version to saved login t1
 
-Add -Detach to run add/switch in its own window, so it survives the app closing.
+Add -Detach to run it in its own window, so it survives the app closing.
 
 Logins live in %USERPROFILE%\.claude\accounts\<email>. Login files are
 copied as they are; only the account id in config.json is read. The current login
@@ -147,8 +149,8 @@ function Read-Name([string]$email) {
                else { 'Email or name for the account signed in right now' }
         $n = (Read-Host $ask).Trim()
         if (-not $n) { $n = $email }
-        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9@._+-]*$' -or $n -match '^\d+$|\.new$|\.json$|\.$' -or $n -in 'add', 'list') {
-            Write-Host 'Use letters, numbers and @ . _ + - (not only numbers).'
+        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9@._+-]*$' -or $n -match '^\d+$|\.new$|\.json$|\.$' -or $n -match '^t\d+$' -or $n -in 'add', 'list', 'import') {
+            Write-Host 'Use letters, numbers and @ . _ + - (not only numbers, and not a command such as add or t1).'
         } elseif (Test-Path -LiteralPath (Join-Path $Accounts $n)) { Write-Host 'That name is taken.' }
         else { return $n }
     }
@@ -195,6 +197,113 @@ function Set-Login([string]$data, [string]$source) {
     } catch { $why = $_; Restore-Login; throw $why }
 }
 
+# --- terminal logins -------------------------------------------------------
+# Claude Code in the terminal has its own login, one <email>.json per account in the same
+# folder and format as the Linux version. The desktop app can't use these, or the reverse.
+
+$TermLive = Join-Path (Join-Path $env:USERPROFILE '.claude') '.credentials.json'
+$TermConf = Join-Path $env:USERPROFILE '.claude.json'
+
+function Read-Json([string]$file) {
+    if (-not (Test-Path -LiteralPath $file)) { return $null }
+    Get-Content -LiteralPath $file -Raw -Encoding UTF8 | ConvertFrom-Json
+}
+function Write-Text([string]$file, [string]$text) {
+    [IO.File]::WriteAllText("$file.tmp", $text)   # UTF-8 without a BOM
+    Move-Item -LiteralPath "$file.tmp" -Destination $file -Force
+}
+function Get-TermSaved {
+    @(Get-ChildItem $Accounts -File -Filter '*.json' -ErrorAction SilentlyContinue | Sort-Object Name |
+        ForEach-Object { [pscustomobject]@{ Name = $_.BaseName; Path = $_.FullName } })
+}
+function Test-Email([string]$s) { $s -match '^[A-Za-z0-9][A-Za-z0-9._+-]*@[A-Za-z0-9.-]+\.[A-Za-z]+$' }
+
+function Save-Term([string]$email, $oauth, $account) {
+    [void](New-Item -ItemType Directory -Force $Accounts)
+    $dest = Join-Path $Accounts "$email.json"
+    if (Test-Path -LiteralPath $dest) { Copy-Item -LiteralPath $dest "$dest.bak" -Force }
+    if (-not $account) { $account = [pscustomobject]@{} }
+    Write-Text $dest ([pscustomobject]@{ claudeAiOauth = $oauth; oauthAccount = $account } | ConvertTo-Json -Depth 20)
+}
+
+# Whose login is this? ~\.claude.json can name another account, so ask Anthropic first.
+function Get-TermEmail($oauth) {
+    foreach ($s in Get-TermSaved) {
+        if ((Read-Json $s.Path).claudeAiOauth.refreshToken -eq $oauth.refreshToken) { return $s.Name }
+    }
+    try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $p = Invoke-RestMethod 'https://api.anthropic.com/api/oauth/profile' -TimeoutSec 10 -Headers @{
+            Authorization = "Bearer $($oauth.accessToken)"; 'anthropic-beta' = 'oauth-2025-04-20' }
+        if (Test-Email $p.account.email) { return $p.account.email }
+    } catch { }
+    $e = (Get-TermAccount).emailAddress
+    if (Test-Email $e) { $e } else { '' }
+}
+function Get-TermAccount {
+    if (-not (Test-Path -LiteralPath $TermConf)) { return $null }
+    $m = [regex]::Match((Get-Content -LiteralPath $TermConf -Raw -Encoding UTF8), '"oauthAccount"\s*:\s*(\{[^{}]*\})')
+    if ($m.Success) { try { $m.Groups[1].Value | ConvertFrom-Json } catch { $null } }
+}
+
+# -Imported: the saved file was just picked, so it wins over a live login of the same account.
+function Switch-Term($target, [switch]$Imported) {
+    $slot = Read-Json $target.Path
+    if (-not $slot.claudeAiOauth.refreshToken) { throw "The saved login '$($target.Name)' is incomplete." }
+    $live = Read-Json $TermLive
+    if (-not $live) { $live = [pscustomobject]@{} }
+    if ($live.claudeAiOauth.refreshToken) {
+        $email = Get-TermEmail $live.claudeAiOauth
+        if (-not $email) { throw "Couldn't tell which account the terminal is signed in to. Nothing was changed." }
+        if (-not ($Imported -and $email -eq $target.Name)) {
+            $acct = Get-TermAccount
+            if ($acct.emailAddress -ne $email) { $acct = (Read-Json (Join-Path $Accounts "$email.json")).oauthAccount }
+            Save-Term $email $live.claudeAiOauth $acct
+        }
+        if ($email -eq $target.Name -and -not $Imported) { Write-Host "The terminal is already on $email."; return }
+    }
+    $live | Add-Member -NotePropertyName claudeAiOauth -NotePropertyValue $slot.claudeAiOauth -Force
+    Write-Text $TermLive ($live | ConvertTo-Json -Depth 20)
+    # Swap just the account part of ~\.claude.json, as text: the rest must stay as it is.
+    if ($slot.oauthAccount.emailAddress -and (Test-Path -LiteralPath $TermConf)) {
+        $new = '"oauthAccount": ' + ($slot.oauthAccount | ConvertTo-Json -Depth 20 -Compress)
+        $text = Get-Content -LiteralPath $TermConf -Raw -Encoding UTF8
+        $re = [regex]'"oauthAccount"\s*:\s*\{[^{}]*\}'
+        if ($re.IsMatch($text)) { Write-Text $TermConf ($re.Replace($text, [Text.RegularExpressions.MatchEvaluator] { param($m) $new }, 1)) }
+    }
+    Write-Host "The terminal is now on $($target.Name). Close and reopen any running ``claude``."
+}
+
+function Select-File {
+    Add-Type -AssemblyName System.Windows.Forms
+    $dlg = New-Object System.Windows.Forms.OpenFileDialog
+    $dlg.Title = 'Pick a saved Claude login'
+    $dlg.Filter = 'Claude login (*.json)|*.json|All files (*.*)|*.*'
+    $dlg.InitialDirectory = Join-Path $env:USERPROFILE 'Downloads'
+    $top = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true }   # keeps the picker in front
+    try { if ($dlg.ShowDialog($top) -eq 'OK') { $dlg.FileName } else { '' } } finally { $top.Dispose(); $dlg.Dispose() }
+}
+
+function Import-Term {
+    Write-Host 'Pick the login file in the window that opened...'
+    $file = Select-File
+    if (-not $file) { Write-Host 'Nothing picked.'; return }
+    try { $j = Read-Json $file } catch { $j = $null }
+    if (-not ($j.claudeAiOauth.accessToken -is [string] -and $j.claudeAiOauth.refreshToken -is [string])) {
+        throw "That isn't a saved Claude login. Pick an <email>.json file from a .claude\accounts folder. Nothing was added."
+    }
+    $email = [string]$j.oauthAccount.emailAddress
+    if (-not (Test-Email $email)) { $email = [IO.Path]::GetFileNameWithoutExtension($file) }
+    while (-not (Test-Email $email)) { $email = (Read-Host 'Email of this account').Trim() }
+    $dest = Join-Path $Accounts "$email.json"
+    if ((Test-Path -LiteralPath $dest) -and (Read-Host "$email is already saved. Replace it? (y/N)") -ne 'y') { Write-Host 'Kept the saved one.'; return }
+    Save-Term $email $j.claudeAiOauth $j.oauthAccount
+    Write-Host "Added $email to $Accounts"
+    if ((Read-Host 'Switch the terminal version to it now? (y/N)') -eq 'y') {
+        Switch-Term ([pscustomobject]@{ Name = $email; Path = $dest }) -Imported
+    }
+}
+
 # --- commands --------------------------------------------------------------
 
 function Show-List([string]$data) {
@@ -206,6 +315,18 @@ function Show-List([string]$data) {
     if ($id -and -not ($saved | Where-Object { $_.Id -eq $id })) {
         Write-Host "The account signed in now isn't saved yet; you'll name it on the next add or switch."
     }
+}
+
+function Show-Term {
+    $t = @(Get-TermSaved)
+    if ($t) { Write-Host "`nTerminal logins:" }
+    for ($i = 0; $i -lt $t.Count; $i++) { Write-Host "t$($i + 1). $($t[$i].Name)" }
+}
+
+function Find-Term([string]$cmd) {
+    $t = @(Get-TermSaved); $i = [int]$cmd.Substring(1)
+    if ($i -lt 1 -or $i -gt $t.Count) { throw "There is no saved terminal login $cmd." }
+    $t[$i - 1]
 }
 
 function Find-Account([string]$want) {
@@ -239,21 +360,29 @@ function Start-Detached([string]$what) {
     $line = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" $what"
     $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $line }
     if ($r.ReturnValue -ne 0) { throw "Couldn't open the switcher window (code $($r.ReturnValue))." }
-    Write-Host 'Switching in a new window. Claude will close and reopen.'
+    Write-Host 'Continuing in a new window.'
 }
 
 function Invoke-Main([string]$cmd) {
-    $data = Get-DataDir
-    if ($cmd -eq 'list') { Show-List $data; return }
+    # These work without the desktop app.
+    if (-not $Detach -and $cmd -eq 'import') { Import-Term; return }
+    if (-not $Detach -and $cmd -match '^t\d{1,4}$') { Switch-Term (Find-Term $cmd); return }
+    $data = ''
+    try { $data = Get-DataDir } catch { if ($cmd -and $cmd -ne 'list') { throw }; Write-Host $_.Exception.Message }
+    if ($cmd -eq 'list') { if ($data) { Show-List $data }; Show-Term; return }
     if ($Detach) {
-        if ($cmd -ne 'add') { [void](Find-Account $cmd) }
+        if ($cmd -match '^t\d{1,4}$') { [void](Find-Term $cmd) }
+        elseif ($cmd -notin 'add', 'import') { [void](Find-Account $cmd) }
         Start-Detached $cmd; return
     }
-    if (Test-Path -LiteralPath $Journal) { Stop-App $data; Restore-Login }
+    if ($data -and (Test-Path -LiteralPath $Journal)) { Stop-App $data; Restore-Login }
     if (-not $cmd) {
-        Show-List $data
-        $cmd = (Read-Host "`nNumber to switch, 'add' for another account, Enter to cancel").Trim()
+        if ($data) { Show-List $data }
+        Show-Term
+        $cmd = (Read-Host "`nNumber to switch, 'add' for another account, 'import' to add a login file, Enter to cancel").Trim()
         if (-not $cmd) { return }
+        if ($cmd -eq 'import' -or $cmd -match '^t\d{1,4}$') { Invoke-Main $cmd; return }
+        if (-not $data) { throw 'Open the Claude desktop app and sign in once first.' }
     }
     if ($cmd -eq 'add') { Invoke-Swap $data $null } else { Invoke-Swap $data (Find-Account $cmd) }
 }

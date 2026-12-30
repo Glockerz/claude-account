@@ -1,5 +1,10 @@
 # Changelog (Windows version)
 
+## 1.0.0-beta.2 (2026-12-30)
+
+- New `import`: pick a saved login file (`<email>.json`) and it's added to `.claude\accounts`.
+- The terminal version of Claude Code can be switched too, with `t1`, `t2` and so on. Login files only work there, not in the desktop app.
+
 ## 1.0.0-beta.1 (2026-12-30)
 
 First release for the Claude desktop app on Windows.

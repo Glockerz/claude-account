@@ -1,16 +1,16 @@
 # claude-account for Windows
 
-Switch the **Claude desktop app** between accounts without signing in every time.
+Switch the **Claude desktop app** between accounts without signing in every time. It can also switch the terminal version of Claude Code, and add login files with a file picker.
 
 Pick an account from a menu. Claude closes, then opens again on that account.
 
-> **Using Linux, or only the terminal version of Claude Code?** You want the [`main` branch](https://github.com/Glockerz/claude-account/tree/main).
+> **Using Linux?** You want the [`main` branch](https://github.com/Glockerz/claude-account/tree/main).
 >
 > This is an unofficial tool, not made or supported by Anthropic.
 >
 > **This is a beta.** It hasn't been tried with the real Claude app and real accounts yet. If a switch goes wrong you may have to sign in again.
 
-**Contents:** [What you need](#what-you-need) · [Install](#install) · [Set up your accounts](#set-up-your-accounts) · [Switch accounts](#switch-accounts) · [All commands](#all-commands) · [Good to know](#good-to-know) · [Fixing problems](#fixing-problems) · [Update](#update) · [Uninstall](#uninstall) · [How it works](#how-it-works)
+**Contents:** [What you need](#what-you-need) · [Install](#install) · [Set up your accounts](#set-up-your-accounts) · [Switch accounts](#switch-accounts) · [Add a login file](#add-a-login-file) · [All commands](#all-commands) · [Good to know](#good-to-know) · [Fixing problems](#fixing-problems) · [Update](#update) · [Uninstall](#uninstall) · [How it works](#how-it-works)
 
 ## What you need
 
@@ -21,7 +21,7 @@ Nothing else. You don't need Python, Git or administrator rights.
 
 ## Install
 
-1. **[Download claude-account-windows.zip](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.1/claude-account-windows.zip)**.
+1. **[Download claude-account-windows.zip](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.2/claude-account-windows.zip)**.
 2. Open your Downloads folder, right-click the ZIP and choose **Extract All**, then **Extract**. Don't skip this: the installer doesn't work from inside the ZIP.
 3. Open the extracted folder until you see `install.cmd`, and double-click it.
 4. If Windows shows a "Windows protected your PC" or "Open File" warning, that's because the file came from the internet. Every script here is plain text, so you can read it first. To continue, choose **More info > Run anyway**, or **Run**.
@@ -57,7 +57,7 @@ Double-click **Claude accounts**:
 1. alice@example.com  (current)
 2. bob@work.com
 
-Number to switch, 'add' for another account, Enter to cancel: 2
+Number to switch, 'add' for another account, 'import' to add a login file, Enter to cancel: 2
 ```
 
 Type the number and press Enter.
@@ -74,6 +74,35 @@ Claude shows your accounts to pick from. To skip the menu, use `/desktop-account
 
 This way needs some usage left, because Claude runs the command. **If you've hit your limit, use the desktop shortcut**, which always works.
 
+## Add a login file
+
+If you already have a saved login file, such as `alice@example.com.json` from the [Linux version](https://github.com/Glockerz/claude-account/tree/main), you can add it without signing in again.
+
+> **Login files only work with the terminal version of Claude Code** (typing `claude` in a terminal). The desktop app stores its login differently and locks it to one PC, so it can't use them. For the desktop app, use `add`.
+
+1. Double-click **Claude accounts**, type `import` and press Enter.
+2. A file picker opens. Choose the login file and click **Open**.
+3. The login is copied to your `.claude\accounts` folder.
+4. Type `y` to switch the terminal to it now, or press Enter to leave it for later.
+
+Added logins appear in the menu under their own heading. Type `t1`, `t2` and so on to switch:
+
+```
+1. alice@example.com  (current)
+2. bob@work.com
+
+Terminal logins:
+t1. alice@example.com
+t2. bob@work.com
+```
+
+Then close any running `claude` and start it again. The terminal login you switch away from is saved first, so you can switch back.
+
+**Where do I find the file?** On the other computer, in `.claude/accounts` inside your home folder. A `.credentials.json` file from the `.claude` folder works too; it asks for the email.
+
+- **A login file is as good as your password.** Anyone who has it can use your account. Only add your own logins, and never send yours to anyone or post it online.
+- **Use each file on one computer.** Logins renew themselves, so if two computers share one, either can get signed out. Delete leftover copies, including the one in Downloads.
+
 ## All commands
 
 | In the shortcut's menu | In the Code tab | What it does |
@@ -82,6 +111,8 @@ This way needs some usage left, because Claude runs the command. **If you've hit
 | `2` | `/desktop-account 2` | Switches to account number 2 |
 | `bob` | `/desktop-account bob` | Switches by email; any part of it is enough |
 | `add` | `/desktop-account add` | Saves this account and opens the sign-in screen for another |
+| `import` | `/desktop-account import` | Opens a file picker to add a terminal login file |
+| `t1` | `/desktop-account t1` | Switches the terminal version to that login |
 | Enter | | Closes the menu without changing anything |
 
 You can also run it from PowerShell:
@@ -92,7 +123,7 @@ powershell -ExecutionPolicy Bypass -File "$HOME\.claude-desktop-accounts\claude-
 
 Use `list` in place of `bob` to only show the accounts.
 
-You can use a short name such as `work` instead of an email. **Names** can use letters, numbers and `@ . _ + -`, with no spaces, and can't be only numbers.
+You can use a short name such as `work` instead of an email. **Names** can use letters, numbers and `@ . _ + -`, with no spaces, and can't be only numbers or a command such as `add` or `t1`.
 
 ## Good to know
 
@@ -100,7 +131,7 @@ You can use a short name such as `work` instead of an email. **Names** can use l
 - **Code chats are listed per account.** While you're on one account, the Code sidebar doesn't show the other's chats. They come back when you switch back.
 - **Some app preferences, such as the theme, can differ** between accounts.
 - **These stay the same for every account:** MCP servers in `claude_desktop_config.json`, extensions, and your `.claude` folder with its skills and settings.
-- **The terminal version of Claude Code isn't switched.** It keeps its own login.
+- **The desktop app and the terminal version have separate logins.** Switching one doesn't switch the other.
 - **Each account keeps its own usage limits and plan.** Follow Anthropic's terms for every account you use.
 
 ## Fixing problems
@@ -116,6 +147,9 @@ Nothing was changed. Quit Claude from its icon by the clock, wait a few seconds 
 
 **"No saved account matches" or "Matches more than one"**
 Open the menu to see the exact names, or use the number.
+
+**"That isn't a saved Claude login"**
+Pick an `<email>.json` file from a `.claude\accounts` folder. Other `.json` files won't work.
 
 **"The saved login is incomplete"**
 Delete that account's folder (see below), then use `add` to save it again.
@@ -148,7 +182,7 @@ Each folder is one saved account:
     bob@work.com\
 ```
 
-This is the same place, named the same way, as the [Linux version](https://github.com/Glockerz/claude-account/tree/main). That one saves a single `<email>.json` file per account; the desktop app's login is several files, so here each account is a folder. If you also see `.json` files, they belong to the terminal version, and this tool leaves them alone. Rename the folder to rename the account, following the name rules above, or delete it to forget the account.
+This is the same place, named the same way, as the [Linux version](https://github.com/Glockerz/claude-account/tree/main). That one saves a single `<email>.json` file per account; the desktop app's login is several files, so here each account is a folder. The `.json` files next to them are logins for the terminal version, in the same format as on Linux. A `.bak` file is the previous copy of one. Rename the folder to rename the account, following the name rules above, or delete it to forget the account.
 
 ## Update
 
@@ -156,7 +190,7 @@ Download the newest Windows ZIP from the [releases page](https://github.com/Gloc
 
 ## Uninstall
 
-Run `uninstall.cmd` from the ZIP. It removes the shortcut, the `/desktop-account` command and the script, then asks whether to delete the saved logins too. The account you're signed in to stays signed in.
+Run `uninstall.cmd` from the ZIP. It removes the shortcut, the `/desktop-account` command and the script, then asks whether to delete the desktop app's saved logins too. Terminal `.json` logins are always kept. The account you're signed in to stays signed in.
 
 ## How it works
 
@@ -178,8 +212,8 @@ If step 3 fails, the previous login is put back. The login it replaced is also k
 
 ### Privacy and security
 
-- The tool makes no network requests. Everything stays on your PC.
-- It never prints your tokens. From the login files it reads only the account ID and whether you're signed in.
+- Your logins are never sent to anyone but Anthropic. The only network request is made when you switch the terminal version: it asks Anthropic which account the current login belongs to. Switching the desktop app makes none.
+- It never prints your tokens. From the desktop app's login files it reads only the account ID and whether you're signed in.
 - **Treat `.claude\accounts` and `.claude-desktop-accounts` like passwords.** Don't share, sync or upload them. Take care if you back up your `.claude` folder or keep it in Git. Other programs running as your Windows user can read them, just like the app's own data.
 - Saved logins only work for the same Windows user on the same PC, so copying them to another computer won't sign you in there.
 
