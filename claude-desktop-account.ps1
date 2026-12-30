@@ -6,6 +6,7 @@ claude-desktop-account - swap the Claude desktop app (Windows) between saved log
   claude-desktop-account add          save this login, then sign in to another one and save that too
   claude-desktop-account undo         put back the login from before the last add or switch
   claude-desktop-account <n|name>     switch (its number, or any part of its name)
+  claude-desktop-account uninstall    remove this tool (asks before deleting saved logins)
   claude-desktop-account import       pick a terminal login file (<email>.json) and save it
   claude-desktop-account t1           switch the terminal version to saved login t1
 
@@ -150,7 +151,7 @@ function Read-Name([string]$email) {
                else { 'Email or name for the account signed in right now' }
         $n = (Read-Host $ask).Trim()
         if (-not $n) { $n = $email }
-        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9@._+-]*$' -or $n -match '^\d+$|\.new$|\.json$|\.$' -or $n -match '^t\d+$' -or $n -in 'add', 'list', 'import', 'undo') {
+        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9@._+-]*$' -or $n -match '^\d+$|\.new$|\.json$|\.$' -or $n -match '^t\d+$' -or $n -in 'add', 'list', 'import', 'undo', 'uninstall') {
             Write-Host 'Use letters, numbers and @ . _ + - (not only numbers, and not a command such as add or t1).'
         } elseif (Test-Path -LiteralPath (Join-Path $Accounts $n)) { Write-Host 'That name is taken.' }
         else { return $n }
@@ -402,6 +403,7 @@ function Start-Detached([string]$what) {
 
 function Invoke-Main([string]$cmd) {
     # These work without the desktop app.
+    if (-not $Detach -and $cmd -eq 'uninstall') { & (Join-Path $PSScriptRoot 'uninstall.ps1'); return }
     if (-not $Detach -and $cmd -eq 'import') { Import-Term; return }
     if (-not $Detach -and $cmd -match '^t\d{1,4}$') { Switch-Term (Find-Term $cmd); return }
     $data = ''
@@ -416,9 +418,9 @@ function Invoke-Main([string]$cmd) {
     if (-not $cmd) {
         if ($data) { Show-List $data }
         Show-Term
-        $cmd = (Read-Host "`nNumber to switch, 'add' for another account, 'undo' the last change, 'import' a login file, Enter to cancel").Trim()
+        $cmd = (Read-Host "`nNumber to switch, 'add' for another account, 'undo' the last change, 'import' a login file, 'uninstall', Enter to cancel").Trim()
         if (-not $cmd) { return }
-        if ($cmd -eq 'import' -or $cmd -match '^t\d{1,4}$') { Invoke-Main $cmd; return }
+        if ($cmd -in 'import', 'uninstall' -or $cmd -match '^t\d{1,4}$') { Invoke-Main $cmd; return }
         if (-not $data) { throw 'Open the Claude desktop app and sign in once first.' }
     }
     if ($cmd -eq 'add') { Invoke-Add $data }

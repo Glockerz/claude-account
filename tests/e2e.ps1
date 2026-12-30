@@ -63,8 +63,8 @@ Run main -Detach
 Check (Until { (LiveId) -eq 'A' }) 'detached switch (what /desktop-account uses)'
 Check (Until { App }) 'app reopened'
 
-function Read-Host { 'n' }
-& (Join-Path $root 'uninstall.ps1')
+Check (Test-Path (Join-Path (Split-Path $ps1) 'uninstall.ps1')) 'uninstaller installed'
+'n' | powershell.exe -NoProfile -ExecutionPolicy Bypass -File $ps1 uninstall
 Check (-not (Test-Path $ps1) -and -not (Test-Path $lnk) -and (Test-Path (Join-Path $accounts 'main'))) 'uninstall keeps saved logins'
 Set-Content (Join-Path $accounts 'x.json') 'terminal login'
 function Read-Host { 'y' }

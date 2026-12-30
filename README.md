@@ -21,7 +21,7 @@ Nothing else. You don't need Python, Git or administrator rights.
 
 ## Install
 
-1. **[Download claude-account-windows.zip](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.3/claude-account-windows.zip)**.
+1. **[Download claude-account-windows.zip](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.4/claude-account-windows.zip)**.
 2. Open your Downloads folder, right-click the ZIP and choose **Extract All**, then **Extract**. Don't skip this: the installer doesn't work from inside the ZIP.
 3. Open the extracted folder until you see `install.cmd`, and double-click it.
 4. If Windows shows a "Windows protected your PC" or "Open File" warning, that's because the file came from the internet. Every script here is plain text, so you can read it first. To continue, choose **More info > Run anyway**, or **Run**.
@@ -58,7 +58,7 @@ Double-click **Claude accounts**:
 1. alice@example.com  (current)
 2. bob@work.com
 
-Number to switch, 'add' for another account, 'undo' the last change, 'import' a login file, Enter to cancel: 2
+Number to switch, 'add' for another account, 'undo' the last change, 'import' a login file, 'uninstall', Enter to cancel: 2
 ```
 
 Type the number and press Enter.
@@ -115,6 +115,7 @@ Then close any running `claude` and start it again. The terminal login you switc
 | `undo` | `/desktop-account undo` | Puts back the login from before the last add or switch |
 | `import` | `/desktop-account import` | Opens a file picker to add a terminal login file |
 | `t1` | `/desktop-account t1` | Switches the terminal version to that login |
+| `uninstall` | | Removes this tool; asks before deleting saved logins |
 | Enter | | Closes the menu without changing anything |
 
 You can also run it from PowerShell:
@@ -198,7 +199,35 @@ Download the newest Windows ZIP from the [releases page](https://github.com/Gloc
 
 ## Uninstall
 
-Run `uninstall.cmd` from the ZIP. It removes the shortcut, the `/desktop-account` command and the script, then asks whether to delete the desktop app's saved logins too. Terminal `.json` logins are always kept. The account you're signed in to stays signed in.
+1. Double-click **Claude accounts**, type `uninstall` and press Enter.
+2. It asks whether to delete the saved logins too:
+   - **Press Enter** to keep them. If you install again later, your accounts are still there.
+   - **Type `y`** to delete them. You'd have to sign in to each account again.
+3. When it says `Uninstalled.`, you're done.
+
+Claude itself isn't removed, and you stay signed in to the account you're using now.
+
+If the shortcut is gone or doesn't work, run `uninstall.cmd` from the ZIP instead. It does the same thing.
+
+**What gets removed:** the desktop shortcut, the `/desktop-account` command and the switcher. With `y`, also the desktop app's saved logins and the copy kept for `undo`.
+
+**What's never removed:** logins for the terminal version (the `.json` files in `.claude\accounts`). Delete those yourself if you don't want them.
+
+### Remove it by hand
+
+If the uninstaller won't run, delete these:
+
+1. The **Claude accounts** shortcut on your desktop.
+2. These two folders. Press **Win + R**, paste a path and press Enter to open it, then delete the folder shown next to it:
+
+| Open this | Delete this folder |
+|---|---|
+| `%USERPROFILE%` | `.claude-desktop-accounts` |
+| `%USERPROFILE%\.claude\skills` | `desktop-account` |
+
+3. To delete saved logins as well, open `%USERPROFILE%\.claude\accounts` and delete the folders named after your accounts.
+
+**Don't delete the whole `.claude` folder.** It holds Claude Code's own settings and chats.
 
 ## How it works
 

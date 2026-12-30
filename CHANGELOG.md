@@ -1,5 +1,10 @@
 # Changelog (Windows version)
 
+## 1.0.0-beta.4 (2026-12-30)
+
+- Type `uninstall` in the menu to remove the tool; the ZIP is no longer needed.
+- Full uninstall steps in the README, including by hand.
+
 ## 1.0.0-beta.3 (2026-12-30)
 
 - `add` now walks you through both accounts in one go, and says that the sign-in screen is expected.
