@@ -1,5 +1,11 @@
 # Changelog (Windows version)
 
+## 1.0.0-beta.3 (2026-12-30)
+
+- `add` now walks you through both accounts in one go, and says that the sign-in screen is expected.
+- `add` no longer signs you out if it can't find a login to save first.
+- New `undo`: puts back the login from before the last add or switch.
+
 ## 1.0.0-beta.2 (2026-12-30)
 
 - New `import`: pick a saved login file (`<email>.json`) and it's added to `.claude\accounts`.

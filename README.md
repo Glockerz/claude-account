@@ -21,7 +21,7 @@ Nothing else. You don't need Python, Git or administrator rights.
 
 ## Install
 
-1. **[Download claude-account-windows.zip](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.2/claude-account-windows.zip)**.
+1. **[Download claude-account-windows.zip](https://github.com/Glockerz/claude-account/releases/download/windows-v1.0.0-beta.3/claude-account-windows.zip)**.
 2. Open your Downloads folder, right-click the ZIP and choose **Extract All**, then **Extract**. Don't skip this: the installer doesn't work from inside the ZIP.
 3. Open the extracted folder until you see `install.cmd`, and double-click it.
 4. If Windows shows a "Windows protected your PC" or "Open File" warning, that's because the file came from the internet. Every script here is plain text, so you can read it first. To continue, choose **More info > Run anyway**, or **Run**.
@@ -36,14 +36,15 @@ You do this once. The example uses `alice@example.com` and `bob@work.com`; yours
 1. Sign in to your **first** account in the Claude app, if you aren't already.
 2. Double-click **Claude accounts**. Type `add` and press Enter.
 3. It asks for the email or name of the account signed in right now. If it already shows the right email, just press Enter. Otherwise type the email and press Enter.
-4. Claude closes and opens again, signed out. Your first login is saved.
+4. Claude closes and opens again **on its sign-in screen. That's supposed to happen:** your first login is saved, and Claude is ready for the second one. Leave the switcher window open.
 5. Sign in to your **second** account in the Claude app.
-6. Double-click **Claude accounts** again. Type `1` (that's `alice@example.com`) and press Enter.
-7. It asks for the email of the account signed in right now, which is the second one. Fill it in the same way.
+6. Go back to the switcher window and press Enter. Give this account its email or name too.
 
-Claude opens on `alice@example.com`, and both accounts are saved.
+Claude reopens once more, and both accounts are saved. From now on you switch without signing in.
 
-**More accounts?** Double-click **Claude accounts**, type `add`, and sign in to the next one. You'll name it the next time you add or switch.
+**Changed your mind at the sign-in screen?** Type `undo` in the switcher window to get your first account back.
+
+**More accounts?** Do the same again from step 2.
 
 > **Never use "Log out" in the Claude app to change accounts.** It can cancel the login you saved. Use `add` instead.
 
@@ -57,7 +58,7 @@ Double-click **Claude accounts**:
 1. alice@example.com  (current)
 2. bob@work.com
 
-Number to switch, 'add' for another account, 'import' to add a login file, Enter to cancel: 2
+Number to switch, 'add' for another account, 'undo' the last change, 'import' a login file, Enter to cancel: 2
 ```
 
 Type the number and press Enter.
@@ -110,7 +111,8 @@ Then close any running `claude` and start it again. The terminal login you switc
 | (just open it) | `/desktop-account` | Shows your accounts |
 | `2` | `/desktop-account 2` | Switches to account number 2 |
 | `bob` | `/desktop-account bob` | Switches by email; any part of it is enough |
-| `add` | `/desktop-account add` | Saves this account and opens the sign-in screen for another |
+| `add` | `/desktop-account add` | Saves this account, then lets you sign in to another and saves that |
+| `undo` | `/desktop-account undo` | Puts back the login from before the last add or switch |
 | `import` | `/desktop-account import` | Opens a file picker to add a terminal login file |
 | `t1` | `/desktop-account t1` | Switches the terminal version to that login |
 | Enter | | Closes the menu without changing anything |
@@ -135,6 +137,12 @@ You can use a short name such as `work` instead of an email. **Names** can use l
 - **Each account keeps its own usage limits and plan.** Follow Anthropic's terms for every account you use.
 
 ## Fixing problems
+
+**`add` just shows me the Claude sign-in screen**
+That's the second half of adding an account: sign in with your *other* account there, then press Enter in the switcher window. To go back instead, open **Claude accounts** and type `undo`.
+
+**"I can't see a signed-in account in Claude"**
+If Claude is on its sign-in screen, just sign in. If it does show you signed in, nothing was changed; please [open an issue](https://github.com/Glockerz/claude-account/issues) with your Claude version.
 
 **"Can't find the Claude desktop app's data"**
 Open the Claude app, sign in, then try again.

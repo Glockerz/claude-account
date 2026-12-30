@@ -3,7 +3,8 @@ claude-desktop-account - swap the Claude desktop app (Windows) between saved log
 
   claude-desktop-account              menu: pick an account
   claude-desktop-account list         show saved accounts
-  claude-desktop-account add          keep this login and open the sign-in screen for another one
+  claude-desktop-account add          save this login, then sign in to another one and save that too
+  claude-desktop-account undo         put back the login from before the last add or switch
   claude-desktop-account <n|name>     switch (its number, or any part of its name)
   claude-desktop-account import       pick a terminal login file (<email>.json) and save it
   claude-desktop-account t1           switch the terminal version to saved login t1
@@ -149,7 +150,7 @@ function Read-Name([string]$email) {
                else { 'Email or name for the account signed in right now' }
         $n = (Read-Host $ask).Trim()
         if (-not $n) { $n = $email }
-        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9@._+-]*$' -or $n -match '^\d+$|\.new$|\.json$|\.$' -or $n -match '^t\d+$' -or $n -in 'add', 'list', 'import') {
+        if ($n -notmatch '^[A-Za-z0-9][A-Za-z0-9@._+-]*$' -or $n -match '^\d+$|\.new$|\.json$|\.$' -or $n -match '^t\d+$' -or $n -in 'add', 'list', 'import', 'undo') {
             Write-Host 'Use letters, numbers and @ . _ + - (not only numbers, and not a command such as add or t1).'
         } elseif (Test-Path -LiteralPath (Join-Path $Accounts $n)) { Write-Host 'That name is taken.' }
         else { return $n }
@@ -351,7 +352,43 @@ function Invoke-Swap([string]$data, $target) {
         Set-Login $data $(if ($target) { $target.Path } else { '' })
     } finally { Start-App }
     if ($target) { Write-Host "Switched to $($target.Name)." }
-    else { Write-Host 'Claude is opening signed out. Sign in with the other account; you will name it on the next switch.' }
+}
+
+function Invoke-Add([string]$data) {
+    if (Get-AccountId $data) {
+        Write-Host 'Step 1 of 2: save the account you are signed in to now.'
+        Invoke-Swap $data $null
+        Write-Host "`nSaved. Claude is opening on its sign-in screen: that's expected." -ForegroundColor Green
+    } else {
+        Write-Host "I can't see a signed-in account in Claude, so there is nothing to save first."
+        Write-Host "If Claude does show you signed in, close this window and report it: nothing was changed."
+        if (-not (Get-App)) { Start-App }
+    }
+    Write-Host 'Step 2 of 2: sign in to your OTHER account in Claude.'
+    while ($true) {
+        $a = (Read-Host "When you're signed in, press Enter here (or type undo to go back)").Trim()
+        if ($a -eq 'undo') { Invoke-Undo $data; return }
+        if (Get-AccountId $data) { break }
+        Write-Host "Claude isn't signed in yet. If you just did it, wait a few seconds and press Enter again."
+    }
+    $name = Get-CurrentName $data
+    Stop-App $data
+    try { Save-Login $data $name } finally { Start-App }
+    Write-Host "Saved $name. Claude is reopening. To switch, open this menu and type a number:`n"
+    Show-List $data
+}
+
+function Invoke-Undo([string]$data) {
+    if (-not (Test-Path -LiteralPath (Join-Path $Last 'config.json'))) { throw 'There is nothing to undo.' }
+    Stop-App $data
+    try {
+        $back = "$Last.undo"
+        if (Test-Path -LiteralPath $back) { Remove-Item -LiteralPath $back -Recurse -Force }
+        Copy-Item -LiteralPath $Last -Destination $back -Recurse
+        Set-Login $data $back
+        Remove-Item -LiteralPath $back -Recurse -Force
+    } finally { Start-App }
+    Write-Host 'Put the previous login back.'
 }
 
 # Start again outside the app's process tree, which dies when the app closes.
@@ -372,23 +409,25 @@ function Invoke-Main([string]$cmd) {
     if ($cmd -eq 'list') { if ($data) { Show-List $data }; Show-Term; return }
     if ($Detach) {
         if ($cmd -match '^t\d{1,4}$') { [void](Find-Term $cmd) }
-        elseif ($cmd -notin 'add', 'import') { [void](Find-Account $cmd) }
+        elseif ($cmd -notin 'add', 'import', 'undo') { [void](Find-Account $cmd) }
         Start-Detached $cmd; return
     }
     if ($data -and (Test-Path -LiteralPath $Journal)) { Stop-App $data; Restore-Login }
     if (-not $cmd) {
         if ($data) { Show-List $data }
         Show-Term
-        $cmd = (Read-Host "`nNumber to switch, 'add' for another account, 'import' to add a login file, Enter to cancel").Trim()
+        $cmd = (Read-Host "`nNumber to switch, 'add' for another account, 'undo' the last change, 'import' a login file, Enter to cancel").Trim()
         if (-not $cmd) { return }
         if ($cmd -eq 'import' -or $cmd -match '^t\d{1,4}$') { Invoke-Main $cmd; return }
         if (-not $data) { throw 'Open the Claude desktop app and sign in once first.' }
     }
-    if ($cmd -eq 'add') { Invoke-Swap $data $null } else { Invoke-Swap $data (Find-Account $cmd) }
+    if ($cmd -eq 'add') { Invoke-Add $data }
+    elseif ($cmd -eq 'undo') { Invoke-Undo $data }
+    else { Invoke-Swap $data (Find-Account $cmd) }
 }
 
 if ($MyInvocation.InvocationName -ne '.') {
-    try { Invoke-Main $Command; if ($Command -ne 'list' -and -not $Detach) { Start-Sleep 2 } }
+    try { Invoke-Main $Command; if ($Command -ne 'list' -and -not $Detach) { Start-Sleep 4 } }
     catch {
         Write-Host $_.Exception.Message -ForegroundColor Red
         if ($Command -ne 'list' -and -not $Detach) { [void](Read-Host 'Press Enter to close') }

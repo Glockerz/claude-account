@@ -12,4 +12,4 @@ The switcher (run it with PowerShell):
 Do exactly this, with no other commentary:
 - If the arguments are empty: run it with `list`, then call AskUserQuestion once, header "Account", question "Switch the desktop app to which account?", one option per saved desktop account (up to 3, skipping the current one and the Terminal logins) plus "Add another account". Use the pick as the argument below ("add" for adding).
 - Then run it with that one argument followed by `-Detach`. Only pass an argument made of letters, numbers and @ . _ + -
-- Reply with one line: the script's output. For add or a switch, the app closes itself a few seconds later.
+- Reply with one line: the script's output. The rest happens in the window that opens. For add or a switch, the app closes itself a few seconds later.

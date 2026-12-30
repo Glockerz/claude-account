@@ -6,7 +6,8 @@ $env:USERPROFILE = Join-Path $t 'u'; $env:APPDATA = Join-Path $t 'r'; $env:LOCAL
 $script:log = @(); $script:answers = @()
 function Stop-App { $script:log += 'stop' }
 function Start-App { $script:log += 'start' }
-function Read-Host { $a, $script:answers = $script:answers; if ($null -eq $a) { throw 'unexpected prompt' }; $a }
+function Get-App { }
+function Read-Host { $a, $script:answers = $script:answers; if ($null -eq $a) { throw 'unexpected prompt' }; if ($a -is [scriptblock]) { & $a } else { $a } }
 $script:n = 0
 function Check($ok, $what) { $script:n++; if (-not $ok) { throw "FAIL: $what" }; "ok $what" }
 function Throws($sb) { try { & $sb | Out-Null; $false } catch { $true } }
@@ -28,16 +29,24 @@ try {
 
     Set-Content (Join-Path $env:USERPROFILE '.claude.json') '{"projects":{"C:/x":{},"c:/x":{}},"oauthAccount":{"accountUuid":"A","emailAddress":"main+1@x.com"}}'
     Check ((Get-Email 'A') -eq 'main+1@x.com' -and (Get-Email 'B') -eq '') 'email is only used for the account it belongs to'
-    $script:answers = @('12', 'bad name', '')
+    $signIn = { $script:out = -not (Test-Path (Join-Path $d 'config.json')); Login $d 'B' 'b0'; '' }
+    $script:answers = @('12', 'bad name', '', '', $signIn, 'alt')
     Invoke-Main 'add' | Out-Null
-    Check (-not (Test-Path (Join-Path $d 'config.json'))) 'add signs the app out'
+    Check ($script:out) 'add opens the app signed out, and waits until signed in'
+    Check ((Cookie (Join-Path $Accounts 'alt')) -eq 'b0' -and (Cookie $d) -eq 'b0') 'add saved the second login too'
     Check ((Cookie (Join-Path $Accounts 'main+1@x.com')) -eq 'a1') 'add saved the first login, rejecting bad names'
-    Check (($script:log -join ',') -eq 'stop,start') 'app closed before and reopened after'
+    Check (($script:log -join ',') -eq 'stop,start,stop,start') 'app closed before and reopened after'
 
-    Login $d 'B' 'b1'; $script:answers = @('alt')
+    Login $d 'B' 'b1'
     Invoke-Main 'main' | Out-Null
     Check ((Cookie $d) -eq 'a1' -and (Get-AccountId $d) -eq 'A') 'switch restores main'
-    Check ((Cookie (Join-Path $Accounts 'alt')) -eq 'b1') 'second login was named and saved'
+    Check ((Cookie (Join-Path $Accounts 'alt')) -eq 'b1') 'second login was re-saved'
+    Invoke-Main 'undo' | Out-Null
+    Check ((Cookie $d) -eq 'b1') 'undo puts the previous login back'
+    Invoke-Main 'undo' | Out-Null
+    Check ((Cookie $d) -eq 'a1') 'undo again returns to where it was'
+    $script:answers = @('undo'); Invoke-Main 'add' | Out-Null
+    Check ((Cookie $d) -eq 'a1' -and (Get-AccountId $d) -eq 'A') 'changing your mind during add'
 
     Login $d 'A' 'a2'
     Invoke-Main '1' | Out-Null
